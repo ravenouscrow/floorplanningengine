@@ -29,7 +29,11 @@ p,footer,#help,#bearing{font-size:13px;color:var(--muted)}section p{margin-top:1
 .item b{font-weight:500}.item small{display:block;color:var(--muted)}
 #zoom,#bearing,#help{position:absolute}#zoom{right:21px;bottom:18px}#bearing{left:24px;top:20px;pointer-events:none}#help{bottom:26px;left:24px;pointer-events:none}
 footer{border-top:1px solid var(--line);padding-block:12px}
-#plans{background:white}.sheet{padding:18px 3.1% 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(515px,1fr);align-items:center;gap:3%}
+/* Share one grid cell so the longest schedule reserves space on every floor. */
+#plans{background:white;display:grid;grid-template-columns:minmax(0,1fr)}
+#plans .sheet{grid-area:1/1;align-items:start}
+#plans .sheet[aria-hidden="true"]{visibility:hidden}
+.sheet{padding:18px 3.1% 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(515px,1fr);align-items:center;gap:3%}
 .sheet svg{display:block;max-height:calc(100svh - 222px);min-height:470px;width:100%;height:auto}
 .schedule h2{font-size:18px;margin:5px 0 10px}
 table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}th,td{padding:7px;border-bottom:1px solid var(--line)}
@@ -42,7 +46,7 @@ td{overflow-wrap:anywhere}.strip{display:grid;grid-template-columns:repeat(3,1fr
 [hidden]{display:none!important}
 @media(max-width:940px){
 #space{grid-template-columns:minmax(0,1fr) 286px}aside{padding:18px 16px}#help{display:none}
-.sheet{grid-template-columns:1fr;gap:4px}.sheet svg{min-height:0;max-height:70svh}.schedule{padding-bottom:12px}}
+.sheet{grid-template-columns:minmax(0,1fr);gap:4px;align-content:start}.sheet svg{min-height:0;max-height:70svh}.schedule{padding-bottom:12px}}
 @media(max-width:700px){
 #space{display:block}#stage{height:53svh;min-height:320px}
 #zoom{right:10px;bottom:10px}#bearing{left:13px;top:11px;font-size:12px}
@@ -126,6 +130,7 @@ function sheetView(parent,opt,s){
   const key=node("p",panel,undefined,"key");node("span",key,"Enclosed perimeter");
   if(s.svg.includes("#b85f2e"))node("span",key,"Requested adjacency");
   node("p",panel,"Clear sides have no intervening block. Shared edges indicate potential access. Dimensions are schematic.");
+  return row;
 }
 function refresh(){
   const opt=data.options[index],model=opt.model,show=tab==="model";
@@ -141,7 +146,10 @@ function refresh(){
     if(opt.sheets.length>1)opt.sheets.forEach((s,i)=>button(get("actions"),s.label,sheet===i,()=>{sheet=i;refresh()}));
     link(get("actions"),"Save SVG","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(current.svg),current.path);
     button(get("actions"),"Print all plans",null,()=>window.print());
-    get("plans").replaceChildren();sheetView(get("plans"),opt,current);return;
+    const plans=get("plans");
+    plans.replaceChildren();
+    opt.sheets.forEach((s,i)=>sheetView(plans,opt,s).setAttribute("aria-hidden",i!==sheet));
+    return;
   }
   link(get("actions"),"Download 3D model","data:model/gltf-binary;base64,"+opt.glb,opt.code+".glb");
   get("mode").replaceChildren();
@@ -167,14 +175,17 @@ function render(){
   canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);pen.scale(ratio,ratio);
   const sin=Math.sin(azimuth*rad),cos=Math.cos(azimuth*rad),se=Math.sin(altitude*rad),ce=Math.cos(altitude*rad);
   const gap=mode==="parts"?model.height*.29:0,slab=Math.min(W0,H0)*.015;
-  const layers=model.volumes.filter(v=>typeof mode!=="number"||(v.story===mode&&v.kind!=="floor"))
+  // Fit isolated stories together at ground level so switching keeps the camera fixed.
+  const isolated=typeof mode==="number";
+  const bounds=model.volumes.filter(v=>!isolated||v.kind!=="floor")
     .map(v=>{
-      const lift=typeof mode==="number"?-v.base:gap*(v.story*2-(v.kind==="floor"?1:0));
-      return {loops:v.loops,z:v.base+lift,t:v.top+lift,k:v.kind};
+      const lift=isolated?-v.base:gap*(v.story*2-(v.kind==="floor"?1:0));
+      return {story:v.story,loops:v.loops,z:v.base+lift,t:v.top+lift,k:v.kind};
     });
+  const layers=isolated?bounds.filter(v=>v.story===mode):bounds;
   const plan=(x,y)=>[(x-W0/2)*cos+(y-H0/2)*sin,(x-W0/2)*sin-(y-H0/2)*cos];
   const raw=(x,y,z)=>{const [s,d]=plan(x,y);return [s,d*se-z*ce]};
-  const pts=layers.flatMap(l=>l.loops.flatMap(loop=>loop.map(([x,y])=>raw(x,y,l.t)))).concat(site.map(([x,y])=>raw(x,y,-slab)));
+  const pts=bounds.flatMap(l=>l.loops.flatMap(loop=>loop.map(([x,y])=>raw(x,y,l.t)))).concat(site.map(([x,y])=>raw(x,y,-slab)));
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   const top=Math.min(...ys),bottom=Math.max(...ys),span=Math.max(...xs)-Math.min(...xs);
   const scale=Math.min(.87*W/span,.81*H/(bottom-top))*zoom;
