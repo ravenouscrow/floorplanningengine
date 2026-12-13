@@ -7,6 +7,12 @@ description: Generate, compare, revise and audit schematic 2D room-block floor p
 
 Turn a design brief into measured options. Keep the chosen coordinates stable during massing revisions. Use Python 3.10+ with the standard library. Resolve paths from this directory, keep the source files intact and write results to a fresh project folder.
 
+## Keep project and skill changes separate
+
+When a project request suggests a reusable capability or a recurring workaround, briefly explain which part belongs to the project and suggest a separate chat for the skill update. Continue the project work where possible. Skip the reminder for routine revisions.
+
+The local installation is a symlink to the Git checkout. When updating the skill, review and test the changes, then commit and push them to GitHub. See the [README](README.md) for paths and examples.
+
 ## Build a brief
 
 1. Extract the buildable dimensions, units, orientation, required rooms and levels, sizes, allowable rotations, fixed positions, access, privacy, exterior exposure and area accounting. Use the user's latest explicit instructions. Ask only for essential missing or conflicting information. Identify provisional assumptions when the user gives latitude.
