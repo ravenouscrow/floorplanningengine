@@ -1,6 +1,6 @@
 ---
 name: floor-planning-engine
-description: Generate, compare, revise and audit schematic 2D room-block floor plans from a space program, grid, site envelope, access and adjacency constraints. Build offline interactive 3D massing studies and GLB models from selected layouts, including Element & Form Round 3. Use for early design options, coordinate edits or stacked footprints. Do not use for permit or construction drawings, wall or door detailing, code compliance, structural design, photorealistic renders, or general file conversion.
+description: Collect a new project brief with the offline site and room questionnaire. Generate, compare, revise and audit schematic 2D room-block floor plans from a space program, grid, site envelope, access and adjacency constraints. Build offline interactive 3D massing studies and GLB models from selected layouts, including Element & Form Round 3. Use for early design options, coordinate edits or stacked footprints. Do not use for permit or construction drawings, wall or door detailing, code compliance, structural design, photorealistic renders, or general file conversion.
 ---
 
 # Floor Planning Engine
@@ -12,6 +12,13 @@ Turn a design brief into measured options. Keep the chosen coordinates stable du
 When a project request suggests a reusable capability or a recurring workaround, briefly explain which part belongs to the project and suggest a separate chat for the skill update. Continue the project work where possible. Skip the reminder for routine revisions.
 
 The local installation is a symlink to the Git checkout. When updating the skill, review and test the changes, then commit and push them to GitHub. See the [README](README.md) for paths and examples.
+
+## Start a new project
+
+Before solving a new project, offer [the offline questionnaire](assets/intake.html) as a standalone HTML file in the project folder. Require the area and counting rule, levels, buildable outline, per-level room lists and garage decision. A fixed garage needs a level, southwest point, width and depth. Accept equivalent answers already supplied in chat or a complete brief. Skip intake for revisions and replays.
+
+- A saved `intake.json` records the high-level answers. Reopen it with **Load intake** to add room sizes, or agree on sizes in chat. Never pass intake JSON directly to the solver.
+- A downloaded `brief.json` is a v1 starting point. Preserve its area basis, fixed garage and grid exclusions. Report any area lost along slanted edges. Review circulation, stacking, outdoor spaces, exposure and adjacency before solving. Run the check command after edits.
 
 ## Build a brief
 

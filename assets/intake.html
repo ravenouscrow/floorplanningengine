@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project brief · Floor Planning Engine</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5%;max-width:1230px;background:#f7f6f0;color:#193934;font:16px/1.48 system-ui}
+header,.row,nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #abc0b7;padding-bottom:18px}
+strong,small{font:600 12px monospace;letter-spacing:.11em;text-transform:uppercase}h1,h2{font:normal 44px Georgia;margin:24px 0 12px}h2{font-size:26px}
+main{display:grid;grid-template-columns:1.18fr 1fr;gap:6%}aside{align-self:start;position:sticky;top:20px;background:#e6ede7;padding:22px;margin-top:28px;border-radius:6px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 0;flex:1;min-width:100px}
+input,textarea,select,button,.button{display:block;width:100%;font:normal 16px system-ui;background:white;border:1px solid #9eb1a9;padding:10px;border-radius:5px;color:inherit;margin-top:5px}
+textarea{resize:vertical}#boundary{font:15px/1.4 monospace}button,.button{background:#175448;color:white;font-weight:600;width:auto;cursor:pointer;padding:12px 16px;border:0}
+.secondary,.button{background:transparent;border:1px solid #85a198;color:#175448;font-size:14px}
+p{color:#49635e;font-size:15px;margin:8px 0}nav{margin:22px 0}svg{width:100%;height:310px;margin:16px 0;background:#fbfbf7}
+[hidden]{display:none!important}#error,#warning{color:#9c341c;font-weight:600}.size{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;align-items:end;overflow-wrap:anywhere}
+@media(max-width:760px){main{display:block}aside{position:static}h1{font-size:36px}svg{height:230px}}
+</style>
+<header><strong>Floor Planning Engine</strong><div class="row"><button class="secondary" id="sample">Try example</button><label class="button">Load intake<input hidden type="file" id="load" accept=".json"></label></div></header>
+<main><div>
+<form id="first">
+<h1>Project brief</h1><small>01 / 02 &nbsp; Site &amp; program</small>
+<label>Project name<input id="title" required maxlength="100" placeholder="Courtyard house"></label>
+<div class="row"><label>Total area (ft²)<input type="number" id="area" min="0.01" step="any" required></label>
+<label>Area rule<select id="rule" required><option value="">Choose…</option><option value="target_area">Preferred target</option><option value="max_area">Hard maximum</option></select></label>
+<label>Levels<input type="number" id="count" min="1" step="1" required></label></div>
+<p>Count rooms and circulation across all levels. A target guides scoring. Only a maximum imposes a limit.</p>
+<h2>Buildable boundary</h2>
+<p>Use feet from the southwest corner of the bounding box. X runs east and Y north. Trace the perimeter in order, one X,Y pair per line. The outline closes automatically.</p>
+<label>Grid spacing (ft)<select id="grid"><option>1</option><option>0.5</option><option>0.25</option><option>2</option></select></label>
+<label>Boundary vertices<textarea id="boundary" rows="5" placeholder="0,0&#10;50,0&#10;50,40&#10;0,40" required></textarea></label>
+<h2>Fixed garage</h2>
+<label>Garage area<select id="garage" required><option value="">Choose…</option><option value="include">Include in total</option><option value="exclude">Exclude from total</option><option value="none">No garage</option></select></label>
+<div id="fixed" hidden><p>Pin the southwest corner. Width runs east and depth runs north.</p>
+<label>Garage level<select id="floor"></select></label><div class="row" id="coords"></div></div>
+<h2>Room program</h2><p>Start at the lowest level. Separate rooms with commas or new lines and repeat names for multiple rooms. The garage is added automatically.</p>
+<div id="program"></div>
+<nav><button>Review &amp; size rooms →</button></nav>
+</form>
+<form id="second" hidden>
+<h1>Room dimensions</h1><small>02 / 02 &nbsp; Solver inputs</small>
+<p>Save the intake now to discuss sizes in the project chat, or enter planning dimensions in feet. Rooms may rotate. The garage stays fixed.</p>
+<nav><button type="button" class="secondary" id="back">← Edit answers</button><button type="button" id="save">Save intake</button></nav>
+<div id="sizes"></div><p id="total"></p>
+<p>The solver keeps the dimensions you enter, even if the total differs from your target. This first brief omits circulation, access, stair alignment and adjacency rules. Review those with the planner before solving.</p>
+<nav><button>Download solver brief</button></nav>
+</form>
+<p role="alert" id="error"></p>
+</div><aside><div class="row" style="justify-content:space-between"><strong>Footprint preview</strong><small>↑ North</small></div>
+<svg id="map" aria-label="Site and fixed garage"></svg>
+<p id="stats"></p><p id="warning"></p>
+<p>Green shows usable grid cells on each level. The dashed line traces your boundary. Orange marks the garage on its level.</p>
+</aside></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), val=id=>$(id).value;
+function requireThat(ok,message){if(!ok)throw Error(message)}
+function shape(text,g){
+  const p=text.trim().split(/\n/).map((line,i)=>{
+    const a=line.split(',').map(s=>s.trim());
+    requireThat(a.length===2 && a.every(s=>/^\d+(\.\d+)?$/.test(s)&&Number.isSafeInteger(+s/g)),
+      'Vertex '+(i+1)+' needs two nonnegative coordinates on the selected grid.');
+    return a.map(s=>+s/g);
+  });
+  if(String(p[0])===String(p.at(-1)))p.pop();
+  requireThat(p.length>=3 && new Set(p.map(String)).size===p.length,'Use at least three distinct corners without repeats.');
+  const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),w=Math.max(...xs),h=Math.max(...ys);
+  requireThat(Math.min(...xs)===0&&Math.min(...ys)===0,'Start the bounding box at zero on both axes.');
+  requireThat(w*h>0&&w*h<=100000,'Use a nonzero envelope of at most 100,000 grid cells.');
+  const edges=p.map((a,i)=>[a,p[(i+1)%p.length]]);
+  const cross=([x,y],[u,v],[s,t])=>(u-x)*(t-y)-(v-y)*(s-x);
+  function oneSide(a,b,c,d){return Math.sign(cross(a,b,c))*Math.sign(cross(a,b,d))>0}
+  for(const [i,[a,b]] of edges.entries()){
+    const c=p[(i+2)%p.length];
+    requireThat(cross(a,b,c)!==0 || (a[0]-b[0])*(c[0]-b[0])+(a[1]-b[1])*(c[1]-b[1])<0,'Boundary doubles back.');
+    for(let j=i+2;j<edges.length;j++){
+      if(!i&&j===edges.length-1)continue;
+      const [u,v]=edges[j];
+      const apart=[0,1].some(k=>Math.max(a[k],b[k])<Math.min(u[k],v[k])||Math.max(u[k],v[k])<Math.min(a[k],b[k]));
+      requireThat(apart||oneSide(a,b,u,v)||oneSide(u,v,a,b),'Boundary crosses or touches itself. Trace the perimeter in order.');
+    }
+  }
+  // Vertices lie on grid lines. Each open row consists of trapezoids.
+  // Intersect their top and bottom spans to keep only whole cells.
+  const keep=[];let previous=new Map(),usable=0;
+  for(let y=0;y<h;y++){
+    const hits=[];
+    for(const [[x,a],[u,b]] of edges){
+      if(y<Math.min(a,b)||y>=Math.max(a,b))continue;
+      const at=t=>x+(u-x)*(t-a)/(b-a);
+      hits.push([at(y),at(y+1)]);
+    }
+    hits.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+    let end=0;const current=new Map();
+    function gap(to){
+      if(to<=end)return;
+      const key=end+','+to;
+      let box=previous.get(key);
+      if(box)box[3]+=g;
+      else{box=[end*g,y*g,(to-end)*g,g];keep.push(box)}
+      current.set(key,box);
+    }
+    for(let k=0;k<hits.length;k+=2){
+      const left=Math.ceil(Math.max(...hits[k])),right=Math.floor(Math.min(...hits[k+1]));
+      if(right<=left)continue;
+      gap(left);usable+=right-left;end=right;
+    }
+    gap(w);previous=current;
+  }
+  requireThat(usable,'No whole cells fit. Choose a finer grid.');
+  return {site:[w*g,h*g],points:p.map(a=>a.map(n=>n*g)),keep,usable:usable*g*g,
+    area:Math.abs(edges.reduce((s,[[x,y],[u,v]])=>s+x*v-y*u,0))*g*g/2};
+}
+const fields=['title','area','rule','count','grid','boundary','garage','floor','x','y','width','depth'];
+function number(parent,id,label,min){
+  const l=document.createElement('label'),n=document.createElement('input');
+  l.textContent=label;n.id=id;n.type='number';n.min=min;n.required=true;l.append(n);parent.append(l);
+}
+['x','y','width','depth'].forEach((id,i)=>number($('coords'),id,['X','Y','Width','Depth'][i],i<2?0:1));
+function levels(){
+  const n=+val('count');
+  if(!Number.isInteger(n)||n<1||n>1000)return;
+  while($('floor').length<n){
+    const i=$('floor').length+1;
+    $('floor').add(new Option('Level '+i,i));
+    if(!$('rooms'+i)){
+      const l=document.createElement('label'),t=document.createElement('textarea');
+      l.textContent='Level '+i;t.id='rooms'+i;t.rows=2;t.placeholder='Living, kitchen, bedroom, bath';l.append(t);$('program').append(l);
+    }
+  }
+  $('floor').length=n;
+  [...$('program').children].forEach((l,i)=>l.hidden=i>=n);
+}
+function fixed(){
+  const active=['include','exclude'].includes(val('garage')),g=+val('grid');
+  $('fixed').hidden=!active;
+  for(const id of ['x','y','width','depth']){
+    $(id).disabled=!active;$(id).step=g;$(id).min=['x','y'].includes(id)?0:g;
+  }
+  if(!active||['x','y','width','depth'].some(id=>!val(id)))return null;
+  return ['x','y','width','depth'].map(id=>+val(id));
+}
+function preview(){
+  const box=fixed();
+  $('map').innerHTML='';$('stats').textContent='';$('warning').textContent='';
+  if(!val('boundary'))return;
+  try{
+    const s=shape(val('boundary'),+val('grid')),[w,h]=s.site,m=Math.max(w,h)*.06;
+    const rect=([x,y,a,b],color)=>'<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" fill="'+color+'"/>';
+    $('map').setAttribute('viewBox',[-m,-m,w+2*m,h+2*m].join(' '));
+    $('map').innerHTML='<g transform="translate(0 '+h+') scale(1 -1)">'+rect([0,0,w,h],'#9bc9ae')+
+      s.keep.map(b=>rect(b,'#fbfbf7')).join('')+(box?rect(box,'#e69150'):'')+
+      '<polygon points="'+s.points.join(' ')+'" fill="none" stroke="#163e37" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></g>';
+    $('stats').textContent=w+' × '+h+' ft envelope · '+s.usable+' ft² usable · '+(s.area-s.usable)+' ft² lost to grid rounding';
+    if(box){
+      const [x,y,a,b]=box;
+      requireThat(x>=0&&y>=0&&a>0&&b>0&&x+a<=w&&y+b<=h&&!s.keep.some(([l,t,u,v])=>x<l+u&&l<x+a&&y<t+v&&t<y+b),'Garage must fit entirely inside the green footprint.');
+    }
+    return s;
+  }catch(e){$('warning').textContent=e.message}
+}
+function download(name,data){
+  const a=document.createElement('a');a.download=name;
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+let brief,intake;
+const sizes=new Map();
+function show(second){
+  $('first').hidden=second;$('second').hidden=!second;$('error').textContent='';window.scrollTo(0,0);
+}
+function review(){
+  const s=preview(),g=+val('grid'),box=fixed(),n=+val('count');
+  requireThat(s,$('warning').textContent||'Enter a boundary.');
+  requireThat(n<=1000,'Use at most 1,000 levels in this form.');
+  requireThat(val('title').trim(),'Enter a project name.');
+  requireThat($('fixed').hidden||box&&val('floor'),'Complete the fixed garage details.');
+  brief={version:1,title:val('title').trim(),units:'ft',grid:g,site:s.site,[val('rule')]:+val('area'),
+    count_area:val('garage')==='include'?['main','walk','garage']:['main','walk'],levels:[]};
+  intake={format:'floor-intake-1',answers:Object.fromEntries(fields.map(id=>[id,$(id).disabled?'':val(id)])),program:[]};
+  $('sizes').replaceChildren();
+  for(let i=1;i<=n;i++){
+    const raw=val('rooms'+i);intake.program.push(raw);
+    const names=raw.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+    const rooms=[],level={id:'L'+i,label:'Level '+i,keep_out:s.keep,rooms};
+    brief.levels.push(level);
+    const heading=document.createElement('h2');heading.textContent=level.label;$('sizes').append(heading);
+    if(box&&i===+val('floor')){
+      rooms.push({id:'garage',kind:'garage',at:box.slice(0,2),sizes:[box.slice(2)],rotate:false});
+      const note=document.createElement('p');note.textContent='Fixed garage · '+box[2]+' × '+box[3]+' ft at ('+box.slice(0,2).join(', ')+')';$('sizes').append(note);
+    }
+    requireThat(names.length||rooms.length,'Enter rooms for level '+i+'.');
+    names.forEach((name,j)=>{
+      requireThat(name.length<=100&&!/^garage$/i.test(name),'Use room names up to 100 characters. Enter the garage separately.');
+      const id='r'+(j+1),row=document.createElement('div');
+      rooms.push({id,label:name,sizes:[]});row.className='size';row.textContent=(j+1)+'. '+name;
+      for(const dim of ['Width','Depth']){
+        const key=level.id+id+dim,cache=key+name;
+        number(row,key,dim,g);
+        const input=row.lastChild.lastChild;input.step=g;input.value=sizes.get(cache)||'';
+        input.oninput=()=>sizes.set(cache,input.value);
+      }
+      $('sizes').append(row);
+    });
+  }
+  show(true);measure(false);
+}
+function measure(check){
+  let total=0;
+  const usable=check?preview().usable:0;
+  for(const level of brief.levels){
+    let footprint=0;
+    for(const r of level.rooms){
+      if(!r.kind)r.sizes=[['Width','Depth'].map(d=>+val(level.id+r.id+d))];
+      const [w,h]=r.sizes[0],[a,b]=brief.site;
+      if(check)requireThat(w<=a&&h<=b||h<=a&&w<=b,r.label+' exceeds the envelope.');
+      footprint+=w*h;
+      if(!r.kind||brief.count_area.includes('garage'))total+=w*h;
+    }
+    if(check)requireThat(footprint<=usable,level.label+' exceeds the usable footprint.');
+  }
+  $('total').textContent='Counted so far · '+total+' ft² of '+val('area')+' ft² ('+(brief.max_area?'maximum':'target')+')';
+  if(check&&brief.max_area)requireThat(total<=brief.max_area,'The counted rooms exceed the hard maximum.');
+}
+function attempt(fn){$('error').textContent='';try{fn()}catch(e){$('error').textContent=e.message}}
+$('first').oninput=()=>{levels();preview();$('error').textContent=''};
+$('first').onsubmit=e=>{e.preventDefault();attempt(review)};
+$('second').oninput=()=>{measure(false);$('error').textContent=''};
+$('second').onsubmit=e=>{e.preventDefault();attempt(()=>{measure(true);download('brief.json',brief)})};
+$('save').onclick=()=>download('intake.json',intake);
+$('back').onclick=()=>show(false);
+function populate(data){
+  requireThat(data.format==='floor-intake-1'&&data.answers&&fields.every(k=>typeof data.answers[k]==='string')&&
+    Array.isArray(data.program)&&data.program.length>0&&data.program.length<=1000&&data.program.length===+data.answers.count&&data.program.every(x=>typeof x==='string'),'Choose a saved intake.json file.');
+  if((val('title')||val('boundary')||val('count')||val('area')||val('garage'))&&!confirm('Replace current answers and room sizes?'))return;
+  show(false);sizes.clear();$('program').replaceChildren();$('floor').length=0;
+  for(const id of fields)$(id).value=data.answers[id];
+  levels();$('floor').value=data.answers.floor;
+  data.program.forEach((v,i)=>$('rooms'+(i+1)).value=v);preview();
+}
+$('sample').onclick=()=>populate({format:'floor-intake-1',answers:{title:'Garden house',area:'1200',rule:'target_area',count:'2',grid:'1',boundary:'0,0\n48,0\n48,24\n32,24\n32,40\n0,40',garage:'exclude',floor:'1',x:'0',y:'0',width:'18',depth:'20'},program:['Living, Kitchen, Stair','Bedroom, Bedroom, Bath, Stair']});
+$('load').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const text=await f.text();e.target.value='';attempt(()=>populate(JSON.parse(text)));
+};
+levels();preview();
+</script>
+</html>
