@@ -27,6 +27,8 @@ Before solving a new project, offer [the offline questionnaire](assets/intake.ht
 3. Create a project JSON outside this folder. Set hard limits separately from scoring weights. Specify any wall allowance in the supplied planning sizes. Treat an upper mass repeated from below as a volume study only. Use separate levels when the user asks for an upstairs room plan.
 4. Run the checks below. Retain a copy of the brief and coordinates with each shortlist.
 
+Use the exact Room_ID names in [room dimensions](references/room-dimensions.json) as room IDs or labels, including numbered bedrooms, baths and closets. Confirm ambiguous mappings and flag unmatched custom rooms when reviewing the brief. Choose grid-aligned sizes within the inclusive width and length ranges in feet, converting to meters for metric briefs. Check every alternative before solving.
+
 ## Run
 
 Run these examples from the skill directory. Use absolute paths for project files when operating elsewhere.

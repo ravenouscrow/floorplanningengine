@@ -16,3 +16,14 @@ assert.throws(() => polygon([[0,0],[4,4],[4,0],[0,4]]), /crosses/);
 assert.throws(() => polygon([[0,0],[4,0],[2,0],[2,2]]), /doubles back/);
 assert.throws(() => polygon([[0,0],[4.5,0],[0,4]]), /grid/);
 assert.throws(() => polygon([[0,0],[401,0],[0,400]]), /100,000/);
+
+const {dimensions,checkDimensions} = new Function(source.slice(0,source.indexOf('const fields=')) +
+  'return {dimensions,checkDimensions}')();
+assert.deepEqual(dimensions,require('../references/room-dimensions.json'));
+for(const [name,[a,b,c,d]] of Object.entries(dimensions)){
+  checkDimensions(name,a,c);
+  checkDimensions(name.toLowerCase(),d,b);
+  for(const [x,y] of [[a-1,c],[b+1,d],[a,c-1],[b,d+1]]){
+    assert.throws(()=>checkDimensions(name,x,y), /requires/);
+  }
+}

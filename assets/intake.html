@@ -33,6 +33,8 @@ p{color:#49635e;font-size:15px;margin:8px 0}nav{margin:22px 0}svg{width:100%;hei
 <div id="fixed" hidden><p>Pin the southwest corner. Width runs east and depth runs north.</p>
 <label>Garage level<select id="floor"></select></label><div class="row" id="coords"></div></div>
 <h2>Room program</h2><p>Start at the lowest level. Separate rooms with commas or new lines and repeat names for multiple rooms. The garage is added automatically.</p>
+<p>Use these names for automatic dimension checks. Custom names have no standard limits.</p>
+<p id="standardNames"></p>
 <div id="program"></div>
 <nav><button>Review &amp; size rooms →</button></nav>
 </form>
@@ -110,11 +112,43 @@ function shape(text,g){
   return {site:[w*g,h*g],points:p.map(a=>a.map(n=>n*g)),keep,usable:usable*g*g,
     area:Math.abs(edges.reduce((s,[[x,y],[u,v]])=>s+x*v-y*u,0))*g*g/2};
 }
+// Keep the standalone form in sync with references/room-dimensions.json.
+const dimensions={
+  "Stairwell": [7, 7, 10, 12],
+  "Entry": [4, 5, 4, 6],
+  "Kitchen": [10, 12, 14, 16],
+  "Living": [12, 16, 14, 18],
+  "Dining": [8, 10, 10, 14],
+  "Powder": [3, 5, 5, 8],
+  "Laundry": [5, 6, 6, 7],
+  "Bed_1": [12, 14, 12, 16],
+  "Bed_2": [10, 12, 10, 12],
+  "Bed_3": [10, 12, 10, 12],
+  "Bath_1": [6, 8, 12, 16],
+  "Bath_2": [5, 6, 8, 12],
+  "Closet_1": [5, 7, 6, 10],
+  "Closet_2": [2, 2, 4, 5],
+  "Closet_3": [2, 2, 4, 5]
+};
+const limits=new Map(Object.entries(dimensions).map(([k,v])=>[k.toLowerCase(),v]));
+function roomLimits(name){return limits.get(name.trim().toLowerCase())}
+function rangeText([a,b,c,d]){
+  const range=(x,y)=>x===y?String(x):x+'–'+y;
+  return range(a,b)+' × '+range(c,d)+' ft (either orientation)';
+}
+function checkDimensions(name,w,h){
+  const bounds=roomLimits(name);
+  if(!bounds)return;
+  const [a,b,c,d]=bounds;
+  const fits=(x,y)=>a<=x&&x<=b&&c<=y&&y<=d;
+  requireThat(fits(w,h)||fits(h,w),name+' requires '+rangeText(bounds)+'.');
+}
 const fields=['title','area','rule','count','grid','boundary','garage','floor','x','y','width','depth'];
 function number(parent,id,label,min){
   const l=document.createElement('label'),n=document.createElement('input');
   l.textContent=label;n.id=id;n.type='number';n.min=min;n.required=true;l.append(n);parent.append(l);
 }
+$('standardNames').textContent=Object.keys(dimensions).join(', ');
 ['x','y','width','depth'].forEach((id,i)=>number($('coords'),id,['X','Y','Width','Depth'][i],i<2?0:1));
 function levels(){
   const n=+val('count');
@@ -124,7 +158,7 @@ function levels(){
     $('floor').add(new Option('Level '+i,i));
     if(!$('rooms'+i)){
       const l=document.createElement('label'),t=document.createElement('textarea');
-      l.textContent='Level '+i;t.id='rooms'+i;t.rows=2;t.placeholder='Living, kitchen, bedroom, bath';l.append(t);$('program').append(l);
+      l.textContent='Level '+i;t.id='rooms'+i;t.rows=2;t.placeholder='Living, Kitchen, Bed_1, Bath_1';l.append(t);$('program').append(l);
     }
   }
   $('floor').length=n;
@@ -193,6 +227,8 @@ function review(){
       requireThat(name.length<=100&&!/^garage$/i.test(name),'Use room names up to 100 characters. Enter the garage separately.');
       const id='r'+(j+1),row=document.createElement('div');
       rooms.push({id,label:name,sizes:[]});row.className='size';row.textContent=(j+1)+'. '+name;
+      const bounds=roomLimits(name);
+      row.textContent+=bounds?' · '+rangeText(bounds):' · No standard dimensions';
       for(const dim of ['Width','Depth']){
         const key=level.id+id+dim,cache=key+name;
         number(row,key,dim,g);
@@ -212,6 +248,7 @@ function measure(check){
     for(const r of level.rooms){
       if(!r.kind)r.sizes=[['Width','Depth'].map(d=>+val(level.id+r.id+d))];
       const [w,h]=r.sizes[0],[a,b]=brief.site;
+      if(check&&r.label)checkDimensions(r.label,w,h);
       if(check)requireThat(w<=a&&h<=b||h<=a&&w<=b,r.label+' exceeds the envelope.');
       footprint+=w*h;
       if(!r.kind||brief.count_area.includes('garage'))total+=w*h;
@@ -237,7 +274,7 @@ function populate(data){
   levels();$('floor').value=data.answers.floor;
   data.program.forEach((v,i)=>$('rooms'+(i+1)).value=v);preview();
 }
-$('sample').onclick=()=>populate({format:'floor-intake-1',answers:{title:'Garden house',area:'1200',rule:'target_area',count:'2',grid:'1',boundary:'0,0\n48,0\n48,24\n32,24\n32,40\n0,40',garage:'exclude',floor:'1',x:'0',y:'0',width:'18',depth:'20'},program:['Living, Kitchen, Stair','Bedroom, Bedroom, Bath, Stair']});
+$('sample').onclick=()=>populate({format:'floor-intake-1',answers:{title:'Garden house',area:'1200',rule:'target_area',count:'2',grid:'1',boundary:'0,0\n48,0\n48,24\n32,24\n32,40\n0,40',garage:'exclude',floor:'1',x:'0',y:'0',width:'18',depth:'20'},program:['Living, Kitchen, Stairwell','Bed_1, Bed_2, Bath_1, Stairwell']});
 $('load').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   const text=await f.text();e.target.value='';attempt(()=>populate(JSON.parse(text)));

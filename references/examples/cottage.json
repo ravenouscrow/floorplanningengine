@@ -15,9 +15,9 @@
     "keep_out": [[0, 7, 3, 3], [9, 0, 3, 2]],
     "walk": {"size": 1.5, "min": 2, "max": 5},
     "rooms": [
-      {"id": "entry", "label": "Entry deck", "sizes": [[3, 1.5]], "kind": "outdoor", "rotate": false, "clear": ["S"], "foremost": {"side":"S"}},
+      {"id": "deck", "label": "Entry deck", "sizes": [[3, 1.5]], "kind": "outdoor", "rotate": false, "clear": ["S"], "foremost": {"side":"S"}},
       {"id": "great", "label": "Great room", "sizes": [[4, 5], [4, 4.5]], "prefer_side": "N", "exterior": true},
-      {"id": "cook", "label": "Kitchen", "sizes": [[3, 3]], "exterior": true, "via": "great"},
+      {"id": "cook", "label": "Kitchen", "sizes": [[3.5, 4.5]], "exterior": true, "via": "great"},
       {"id": "suite", "label": "Bedroom", "sizes": [[3.5, 4]], "exterior": true},
       {"id": "bath", "label": "Bath", "sizes": [[2, 2.5]], "limit_exposure": true}
     ],

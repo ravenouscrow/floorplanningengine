@@ -24,6 +24,28 @@ def read(path):
                       parse_constant=lambda s: check(False, f'Invalid number {s}'))
 
 
+# Floor Plan Tool, Room Specifications C:F, in feet.
+ROOM_LIMITS = {name.casefold(): (name, bounds)
+               for name, bounds in read(ROOT/'references/room-dimensions.json').items()}
+
+
+def check_dimensions(room, pair, units):
+    keys = [room['id'], room.get('label', '')]
+    matches = [ROOM_LIMITS[k.strip().casefold()] for k in keys if k.strip().casefold() in ROOM_LIMITS]
+    if not matches:
+        return
+    name, (w0, w1, l0, l1) = matches[0]
+    check(matches[0] == matches[-1], f"Conflicting room names {keys}")
+    scale = 0.3048 if units == 'm' else 1
+    x, y = pair
+    def fits(w, length):
+        return (w0*scale-1e-9 <= w <= w1*scale+1e-9 and
+                l0*scale-1e-9 <= length <= l1*scale+1e-9)
+    check(fits(x, y) or fits(y, x),
+          f"{room['id']} ({name}) {x:g} × {y:g} {units} outside "
+          f"{w0*scale:g}–{w1*scale:g} × {l0*scale:g}–{l1*scale:g} {units} in either orientation")
+
+
 def dump(path, obj):
     Path(path).write_text(json.dumps(obj, indent=2, ensure_ascii=False, allow_nan=False)+'\n', encoding='utf8')
 
@@ -225,6 +247,7 @@ class Level:
             check(inside(r['bounds'], self.zone), f'{k} zone outside level')
             opts = []
             for pair in r['sizes']:
+                check_dimensions(r, pair, b.units)
                 p = b.xy(pair, k)
                 check(min(p) > 0, f"{k} size smaller than grid")
                 opts.append(p)

@@ -136,6 +136,27 @@ class Engine(unittest.TestCase):
                 else:
                     self.assertLessEqual(audit(b, layout)['counted'], 62)
 
+    def test_room_dimensions(self):
+        limits = read(ROOT/'references/room-dimensions.json')
+        self.assertEqual(len(limits), 15)
+        for name, (a, b, c, d) in limits.items():
+            with self.subTest(room=name):
+                room = dict(id=name, sizes=[[a, c], [d, b]], rotate=False)
+                raw = dict(version=1, title='Limits', units='ft', grid=1, site=[30, 30],
+                           levels=[dict(id='main', rooms=[room])])
+                Brief(raw)
+                room.update(id='r1', label=name.lower())
+                for bad in [[a-1, c], [b+1, d], [a, c-1], [b, d+1]]:
+                    room['sizes'] = [[a, c], bad]
+                    with self.assertRaisesRegex(ValueError, name):
+                        Brief(raw)
+        room.update(id='Kitchen', label='Kitchen', sizes=[[3.5, 4.5]])
+        raw.update(units='m', grid=.5)
+        Brief(raw)
+        room['sizes'] = [[3, 4.5]]
+        with self.assertRaisesRegex(ValueError, 'Kitchen'):
+            Brief(raw)
+
     def test_no_tiles(self):
         raw = dict(version=1, title='Duet', units='m', grid=.5, site=[6, 5],
                    levels=[dict(id='one', rooms=[
@@ -159,7 +180,7 @@ class Engine(unittest.TestCase):
     def test_no_solution_is_explicit(self):
         raw = dict(version=1, title='Restricted entry', units='ft', grid=1, site=[12, 12],
                    levels=[dict(id='main', walk=dict(size=4, min=1, max=2),
-                                rooms=[dict(id='entry', sizes=[[3, 3]])])])
+                                rooms=[dict(id='alcove', sizes=[[3, 3]])])])
         self.assertEqual(solve(Brief(raw)), [])
 
     def test_cli_offline(self):
