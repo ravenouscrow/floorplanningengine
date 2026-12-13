@@ -1,0 +1,4 @@
+interface:
+  display_name: "Floor Planning Engine"
+  short_description: "Generate room layouts and explore 3D massing"
+  default_prompt: "Use $floor-planning-engine to turn my room program and site constraints into three floor plan options and an interactive massing study."

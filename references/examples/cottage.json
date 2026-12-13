@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "Garden cottage",
+  "units": "m",
+  "grid": 0.5,
+  "site": [12, 10],
+  "contact": 1,
+  "count_area": ["main", "walk"],
+  "max_area": 62,
+  "target_area": 53,
+  "weights": {"views": 8, "target": 2, "circulation": 0.5},
+  "levels": [{
+    "id": "ground",
+    "label": "Garden level",
+    "keep_out": [[0, 7, 3, 3], [9, 0, 3, 2]],
+    "walk": {"size": 1.5, "min": 2, "max": 5},
+    "rooms": [
+      {"id": "entry", "label": "Entry deck", "sizes": [[3, 1.5]], "kind": "outdoor", "rotate": false, "clear": ["S"], "foremost": {"side":"S"}},
+      {"id": "great", "label": "Great room", "sizes": [[4, 5], [4, 4.5]], "prefer_side": "N", "exterior": true},
+      {"id": "cook", "label": "Kitchen", "sizes": [[3, 3]], "exterior": true, "via": "great"},
+      {"id": "suite", "label": "Bedroom", "sizes": [[3.5, 4]], "exterior": true},
+      {"id": "bath", "label": "Bath", "sizes": [[2, 2.5]], "limit_exposure": true}
+    ],
+    "adjacent": [{"room": "cook", "any_of": ["great"], "min": 2}],
+    "separate": [["bath", "cook"]]
+  }],
+  "massing": [{"source": "ground", "height": 2.85}]
+}

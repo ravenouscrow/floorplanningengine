@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Room block planning brief v1",
+  "$defs": {
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "kind": {
+          "enum": [
+            "main",
+            "garage",
+            "outdoor"
+          ]
+        },
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 1
+        },
+        "rotate": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "zone": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "exterior": {
+          "type": "boolean"
+        },
+        "clear": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "S",
+              "E",
+              "N",
+              "W"
+            ]
+          },
+          "minItems": 1
+        },
+        "free_any": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "S",
+              "E",
+              "N",
+              "W"
+            ]
+          },
+          "minItems": 1
+        },
+        "foremost": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "side": {
+              "enum": [
+                "S",
+                "E",
+                "N",
+                "W"
+              ]
+            },
+            "except": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "side"
+          ]
+        },
+        "via": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "contact": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stack": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "prefer_side": {
+          "enum": [
+            "S",
+            "E",
+            "N",
+            "W"
+          ]
+        },
+        "limit_exposure": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "sizes"
+      ]
+    },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/room"
+          },
+          "minItems": 1
+        },
+        "zone": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "keep_out": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "minItems": 0
+        },
+        "walk": {
+          "$ref": "#/$defs/walk"
+        },
+        "adjacent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/join"
+          },
+          "minItems": 0
+        },
+        "separate": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 0
+        },
+        "max_area": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "within_below": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "rooms"
+      ]
+    },
+    "walk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 1
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "line",
+              "bend",
+              "branch"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "size"
+      ]
+    },
+    "join": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "room": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "any_of": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+          },
+          "minItems": 1
+        },
+        "min": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "room",
+        "any_of"
+      ]
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "floor": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "source",
+        "height"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "enum": [
+        1
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "units": {
+      "enum": [
+        "ft",
+        "m"
+      ]
+    },
+    "grid": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "site": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "contact": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/level"
+      },
+      "minItems": 1
+    },
+    "count_area": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "main",
+          "garage",
+          "outdoor",
+          "walk"
+        ]
+      },
+      "minItems": 1
+    },
+    "target_area": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0
+    },
+    "max_area": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "no_voids": {
+      "type": "boolean"
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "perimeter": {
+          "type": "number",
+          "minimum": 0
+        },
+        "circulation": {
+          "type": "number",
+          "minimum": 0
+        },
+        "voids": {
+          "type": "number",
+          "minimum": 0
+        },
+        "target": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exposure": {
+          "type": "number",
+          "minimum": 0
+        },
+        "views": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": []
+    },
+    "massing": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/story"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "title",
+    "units",
+    "grid",
+    "site",
+    "levels"
+  ]
+}

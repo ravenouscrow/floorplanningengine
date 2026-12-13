@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "title": "Element & Form \u00b7 Grid study",
+  "units": "ft",
+  "site": [36, 48],
+  "grid": 1,
+  "contact": 4,
+  "levels": [
+    {
+      "id": "main",
+      "label": "Main floor",
+      "rooms": [
+        {
+          "id": "GAR",
+          "label": "Garage",
+          "sizes": [
+            [12, 24]
+          ],
+          "exterior": true,
+          "at": [20, 4],
+          "rotate": false,
+          "kind": "garage",
+          "clear": [
+            "S",
+            "E"
+          ]
+        },
+        {
+          "id": "FPO",
+          "label": "Front porch",
+          "sizes": [
+            [8, 6]
+          ],
+          "exterior": true,
+          "rotate": false,
+          "kind": "outdoor",
+          "clear": [
+            "S"
+          ],
+          "free_any": [
+            "E",
+            "W"
+          ],
+          "foremost": {
+            "side": "S",
+            "except": [
+              "GAR"
+            ]
+          }
+        },
+        {
+          "id": "LIV",
+          "label": "Living",
+          "sizes": [
+            [12, 14]
+          ],
+          "exterior": true
+        },
+        {
+          "id": "DIN",
+          "label": "Dining",
+          "sizes": [
+            [12, 8]
+          ],
+          "exterior": true
+        },
+        {
+          "id": "KIT",
+          "label": "Kitchen",
+          "sizes": [
+            [12, 14]
+          ],
+          "exterior": true
+        },
+        {
+          "id": "PWR",
+          "label": "Powder bath",
+          "sizes": [
+            [6, 6]
+          ],
+          "exterior": false,
+          "limit_exposure": true
+        },
+        {
+          "id": "MBR",
+          "label": "Master bedroom",
+          "sizes": [
+            [12, 12]
+          ],
+          "exterior": true
+        },
+        {
+          "id": "MBA",
+          "label": "Master bath",
+          "sizes": [
+            [12, 6]
+          ],
+          "exterior": true,
+          "via": "MBR"
+        },
+        {
+          "id": "MWC",
+          "label": "Walk-in closet",
+          "sizes": [
+            [6, 8]
+          ],
+          "exterior": false,
+          "via": "MBR"
+        }
+      ],
+      "walk": {
+        "size": 4,
+        "min": 5,
+        "max": 9
+      },
+      "adjacent": [
+        {
+          "room": "KIT",
+          "any_of": [
+            "DIN"
+          ],
+          "min": 4
+        },
+        {
+          "room": "LIV",
+          "any_of": [
+            "KIT",
+            "DIN"
+          ],
+          "min": 4
+        }
+      ]
+    }
+  ],
+  "massing": [
+    {
+      "source": "main",
+      "label": "First floor",
+      "height": 10
+    },
+    {
+      "source": "main",
+      "label": "Second floor",
+      "height": 10,
+      "floor": 2,
+      "exclude": [
+        "GAR",
+        "FPO"
+      ]
+    }
+  ]
+}

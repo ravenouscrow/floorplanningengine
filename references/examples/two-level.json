@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "title": "Two-level infill",
+  "units": "ft",
+  "grid": 1,
+  "site": [28, 32],
+  "contact": 4,
+  "levels": [
+    {
+      "id": "lower", "label": "Lower floor",
+      "rooms": [
+        {"id": "stairs", "label": "Stair", "sizes": [[4,12]], "at": [8,8], "stack": "core", "rotate": false},
+        {"id": "lounge", "label": "Living", "sizes": [[12,14]], "exterior": true},
+        {"id": "cook", "label": "Kitchen", "sizes": [[12,10]], "exterior": true},
+        {"id": "entry", "label": "Entry", "sizes": [[8,6]], "clear": ["S"]},
+        {"id": "wc", "label": "Powder", "sizes": [[6,6]]}
+      ],
+      "walk": {"size": 4, "fixed": [[12,8],[12,12],[12,16]]},
+      "adjacent": [{"room": "lounge","any_of":["cook"],"min":6}]
+    },
+    {
+      "id": "upper", "label": "Upper floor",
+      "within_below": true,
+      "rooms": [
+        {"id": "landing", "label": "Stair", "sizes": [[4,12]], "stack": "core"},
+        {"id": "bed", "label": "Bedroom", "sizes": [[10,12]], "exterior": true},
+        {"id": "bath", "label": "Bath", "sizes": [[6,8]], "via": "bed"},
+        {"id": "study", "label": "Study", "sizes": [[6,6]], "exterior": true}
+      ],
+      "walk": {"size": 4, "fixed": [[12,8],[12,12],[12,16]]}
+    }
+  ],
+  "massing": [{"source":"lower","height":10},{"source":"upper","floor":1.5,"height":9}]
+}
